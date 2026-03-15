@@ -303,6 +303,7 @@ class SKKService : InputMethodService() {
         abbrev.backgroundAlpha = 255 * alpha / 100
 
         qwerty.loadFrequencyList(resources.assets.open(FREQUENCY_LIST_FILE))
+        qwerty.loadCyrillicFrequencyList(resources.assets.open(CYRILLIC_FREQUENCY_LIST_FILE))
     }
 
     private fun checkUseSoftKeyboard(): Boolean {
@@ -586,6 +587,11 @@ class SKKService : InputMethodService() {
             return true
         }
 
+        if ((engineState === SKKHiraganaState || engineState === SKKKatakanaState || engineState === SKKASCIIState || engineState === SKKZenkakuState || engineState === SKKCyrillicState) && encodedKey == skkPrefs.cyrillicKey) {
+            processKey(SKKCyrillicState.KEYCODE_TOGGLE_CYRILLIC)
+            return true
+        }
+
         if (engineState === SKKASCIIState && !mEngine.isRegistering) {
             return super.onKeyDown(keyCode, event)
         }
@@ -694,7 +700,7 @@ class SKKService : InputMethodService() {
         mEngine.commitTextSKK(text)
     }
     fun pickCandidateViewManually(index: Int) {
-        if (mEngine.state === SKKASCIIState) {
+        if (mEngine.state === SKKASCIIState || mEngine.state === SKKCyrillicState) {
             mQwertyInputView?.let { qwerty ->
                 mCandidateView?.let { cand ->
                     val ic = currentInputConnection ?: return
@@ -863,6 +869,7 @@ class SKKService : InputMethodService() {
         when (state) {
             SKKASCIIState -> {
                 val qwerty = mQwertyInputView ?: return
+                qwerty.setCyrillicMode(false)
                 setInputView(qwerty)
             }
             SKKHiraganaState -> {
@@ -878,6 +885,11 @@ class SKKService : InputMethodService() {
             SKKAbbrevState -> {
                 val abbrev = mAbbrevKeyboardView ?: return
                 setInputView(abbrev)
+            }
+            SKKCyrillicState -> {
+                val qwerty = mQwertyInputView ?: return
+                qwerty.setCyrillicMode(true)
+                setInputView(qwerty)
             }
         }
     }
@@ -895,6 +907,7 @@ class SKKService : InputMethodService() {
         internal const val COMMAND_SPEECH_RECOGNITION = "jp.deadend.noname.skk.COMMAND_SPEECH_RECOGNITION"
         internal const val DICT_ZIP_FILE = "skk_dict_btree_db.zip"
         internal const val FREQUENCY_LIST_FILE = "en_US_wordlist.txt"
+        internal const val CYRILLIC_FREQUENCY_LIST_FILE = "ru_wordlist.txt"
         private const val CHANNEL_ID = "skk_notification"
         private const val CHANNEL_NAME = "SKK"
     }

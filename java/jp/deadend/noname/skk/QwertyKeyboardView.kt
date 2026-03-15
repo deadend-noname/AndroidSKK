@@ -8,15 +8,18 @@ import java.io.BufferedReader
 import java.io.IOException
 import java.io.InputStream
 import java.io.InputStreamReader
+import jp.deadend.noname.skk.engine.SKKCyrillicState
 
 class QwertyKeyboardView : KeyboardView, KeyboardView.OnKeyboardActionListener {
     private lateinit var mService: SKKService
     private val mInputHistory = StringBuilder() // suggestion用に入力の履歴を覚えておく
     private val mList = mutableListOf<String>() // suggestion用の単語リスト(頻度順)
+    private val mCyrillicList = mutableListOf<String>() // cyrillic suggestion用の単語リスト(頻度順)
 
     private val mLatinKeyboard = Keyboard(context, R.xml.qwerty)
     private val mSymbolsKeyboard = Keyboard(context, R.xml.symbols)
     private val mSymbolsShiftedKeyboard = Keyboard(context, R.xml.symbols_shift)
+    private val mCyrillicKeyboard = Keyboard(context, R.xml.cyrillic)
 
     private var mFlickSensitivitySquared = 100
     private var mFlickStartX = -1f
@@ -61,6 +64,18 @@ class QwertyKeyboardView : KeyboardView, KeyboardView.OnKeyboardActionListener {
         }
     }
 
+    @Throws(IOException::class)
+    internal fun loadCyrillicFrequencyList(inputStream: InputStream) {
+        mCyrillicList.clear()
+        BufferedReader(InputStreamReader(inputStream)).use { bufferedReader ->
+            bufferedReader.forEachLine { line ->
+                if (line.length > 3) { mCyrillicList.add(line) }
+                // 短い単語はsuggestionに入れない
+                // 読んだ順に入れるだけなので、ファイルの内容自体が頻度順に並んでいることが前提
+            }
+        }
+    }
+
     fun setService(listener: SKKService) {
         mService = listener
     }
@@ -68,6 +83,8 @@ class QwertyKeyboardView : KeyboardView, KeyboardView.OnKeyboardActionListener {
     fun setFlickSensitivity(sensitivity: Int) {
         mFlickSensitivitySquared = sensitivity * sensitivity
     }
+
+    fun setCyrillicMode(isCyrillic: Boolean) { keyboard = if (isCyrillic) mCyrillicKeyboard else mLatinKeyboard }
 
     override fun onLongPress(key: Keyboard.Key): Boolean {
         if (key.codes[0] == KEYCODE_QWERTY_ENTER) {
@@ -129,16 +146,25 @@ class QwertyKeyboardView : KeyboardView, KeyboardView.OnKeyboardActionListener {
                 }
             }
             KEYCODE_QWERTY_ENTER -> if (!mService.handleEnter()) mService.pressEnter()
-            KEYCODE_QWERTY_TOJP -> mService.handleKanaKey()
+            KEYCODE_QWERTY_TOJP -> {
+                if (keyboard === mCyrillicKeyboard) { keyboard = mLatinKeyboard }
+                mService.handleKanaKey()
+            }
             KEYCODE_QWERTY_TOSYM -> keyboard = mSymbolsKeyboard
-            KEYCODE_QWERTY_TOLATIN -> keyboard = mLatinKeyboard
+            KEYCODE_QWERTY_TOLATIN -> {
+                if (keyboard === mCyrillicKeyboard) {
+                    mService.processKey(SKKCyrillicState.KEYCODE_TOGGLE_CYRILLIC)
+                }
+                keyboard = mLatinKeyboard
+            }
+
             else -> {
-                val code = if (keyboard === mLatinKeyboard && (isShifted xor mFlicked)) {
+                val code = if ((keyboard === mLatinKeyboard || keyboard === mCyrillicKeyboard) && (isShifted xor mFlicked)) {
                     Character.toUpperCase(primaryCode)
                 } else {
                     primaryCode
                 }
-                if (keyboard == mLatinKeyboard && isShifted) { isShifted = false }
+                if ((keyboard == mLatinKeyboard || keyboard == mCyrillicKeyboard) && isShifted) { isShifted = false }
 
                 mService.commitTextSKK(code.toChar().toString())
                 if (code.toChar().isLetter()) {
@@ -160,7 +186,11 @@ class QwertyKeyboardView : KeyboardView, KeyboardView.OnKeyboardActionListener {
 
     private fun updateAsciiSuggestions(str: String) {
         mService.setCandidates(
-            mList.filter { it.startsWith(str) }.take(20)
+            if (keyboard === mCyrillicKeyboard) {
+                mCyrillicList.filter { it.startsWith(str) }.take(20)
+            } else {
+                mList.filter { it.startsWith(str) }.take(20)
+            }
         )
     }
 
@@ -181,7 +211,10 @@ class QwertyKeyboardView : KeyboardView, KeyboardView.OnKeyboardActionListener {
 
     override fun swipeRight() {}
 
-    override fun swipeLeft() {}
+    override fun swipeLeft() {
+        keyboard = if (keyboard === mCyrillicKeyboard) mLatinKeyboard else mCyrillicKeyboard
+        mService.processKey(SKKCyrillicState.KEYCODE_TOGGLE_CYRILLIC)
+    }
 
     override fun swipeDown() {}
 

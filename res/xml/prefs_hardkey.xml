@@ -26,6 +26,15 @@
         app:positiveButtonText="OK"
         app:iconSpaceReserved="false"
         />
+    <jp.deadend.noname.skk.SetKeyPreference
+        app:key="@string/prefkey_cyrillic_key"
+        app:title="キリル文字キー"
+        app:summary="キリル文字モードに移行するキー"
+        app:dialogTitle="Press a key ..."
+        app:negativeButtonText="キャンセル"
+        app:positiveButtonText="OK"
+        app:iconSpaceReserved="false"
+        />
     <CheckBoxPreference
         app:key="@string/prefkey_use_candidates_view"
         app:title="補完・候補の一覧表示"

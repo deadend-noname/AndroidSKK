@@ -8,7 +8,11 @@ object SKKASCIIState : SKKState {
     override fun handleKanaKey(context: SKKEngine) = context.changeState(SKKHiraganaState)
 
     override fun processKey(context: SKKEngine, pcode: Int) {
-        context.commitTextSKK(pcode.toChar().toString())
+        if (pcode == SKKCyrillicState.KEYCODE_TOGGLE_CYRILLIC) {
+            context.changeState(SKKCyrillicState)
+        } else {
+            context.commitTextSKK(pcode.toChar().toString())
+        }
     }
 
     override fun afterBackspace(context: SKKEngine) {}

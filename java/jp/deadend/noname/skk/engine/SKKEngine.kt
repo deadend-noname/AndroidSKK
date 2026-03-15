@@ -660,6 +660,10 @@ class SKKEngine(
                 changeState(SKKAbbrevState)
                 return true
             }
+            SKKCyrillicState.KEYCODE_TOGGLE_CYRILLIC -> {
+                changeState(SKKCyrillicState)
+                return true
+            }
         }
 
         return false

@@ -31,6 +31,10 @@ class SKKPrefs(context: Context) {
         get() = prefs.getInt(res.getString(R.string.prefkey_cancel_key), 564) // 564はCtrl+g
         set(value) = prefs.edit().putInt(res.getString(R.string.prefkey_cancel_key), value).apply()
 
+    var cyrillicKey: Int
+        get() = prefs.getInt(res.getString(R.string.prefkey_cyrillic_key), 0)
+        set(value) = prefs.edit().putInt(res.getString(R.string.prefkey_cyrillic_key), value).apply()
+
     var toggleKanaKey: Boolean
         get() = prefs.getBoolean(res.getString(R.string.prefkey_toggle_kana_key), true)
         set(value) = prefs.edit().putBoolean(res.getString(R.string.prefkey_toggle_kana_key), value).apply()

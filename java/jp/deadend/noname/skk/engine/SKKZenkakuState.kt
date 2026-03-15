@@ -18,7 +18,11 @@ object SKKZenkakuState : SKKState {
     }
 
     override fun processKey(context: SKKEngine, pcode: Int) {
-        context.commitTextSKK(hankaku2zenkaku(pcode).toChar().toString())
+        if (pcode == SKKCyrillicState.KEYCODE_TOGGLE_CYRILLIC) {
+            context.changeState(SKKCyrillicState)
+        } else {
+            context.commitTextSKK(hankaku2zenkaku(pcode).toChar().toString())
+        }
     }
 
     override fun afterBackspace(context: SKKEngine) {}
